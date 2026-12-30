@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-jp: var(--font-noto-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --font-serif-jp: var(--font-shippori), "Yu Mincho", Georgia, serif;
+}
+
+:root {
+  --surface-bg: #faf6f0;
+  --surface-card: #ffffff;
+  --surface-subtle: #f3ede3;
+  --ink-primary: #1a1d24;
+  --ink-muted: #525866;
+  --border-hairline: #e5ddd0;
+  --brand-shu: #c83232;
+  --brand-shu-hover: #a82525;
+  --status-matcha: #276749;
+  --status-amber: #b45309;
+  --focus-ring: #c83232;
+}
+
+.dark {
+  --surface-bg: #12151c;
+  --surface-card: #1b202b;
+  --surface-subtle: #232936;
+  --ink-primary: #f4efe6;
+  --ink-muted: #a3aab8;
+  --border-hairline: #2e3545;
+  --brand-shu: #e55353;
+  --brand-shu-hover: #f06565;
+  --status-matcha: #34d399;
+  --status-amber: #f59e0b;
+  --focus-ring: #f06565;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background-color: var(--surface-bg);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-jp {
+  font-family: var(--font-jp);
+}
+
+.font-serif-jp {
+  font-family: var(--font-serif-jp);
+}
+
+/* Identity motif: Japanese Hanko seal stamp */
+.hanko-seal {
+  border: 2px solid var(--brand-shu);
+  color: var(--brand-shu);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-shu) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
