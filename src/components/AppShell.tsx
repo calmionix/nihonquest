@@ -52,7 +52,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLessonRunner) {
     return (
-      <div className="min-h-screen bg-[var(--surface-bg)] text-[var(--ink-primary)]">
+      <div
+        className="min-h-screen bg-[var(--surface-bg)] text-[var(--ink-primary)]"
+        style={{
+          paddingTop: "env(safe-area-inset-top, 0px)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+      >
         <main>{children}</main>
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
       </div>
@@ -189,7 +195,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[var(--surface-card)] border-b border-[var(--border-hairline)] px-4 h-14 flex items-center justify-between">
+      <header
+        className="lg:hidden sticky top-0 z-30 bg-[var(--surface-card)] border-b border-[var(--border-hairline)]"
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      >
+        <div className="px-4 h-14 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <span
             aria-hidden="true"
@@ -230,6 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Moon className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
+        </div>
         </div>
       </header>
 
@@ -275,7 +286,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Nav (5 items max) */}
       <nav
         aria-label="Navigasi cepat mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface-card)] border-t border-[var(--border-hairline)] px-2 py-1 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface-card)] border-t border-[var(--border-hairline)] px-2 pt-1.5 flex items-center justify-around"
+        style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
       >
         {MOBILE_NAV.map((item) => {
           const active =
