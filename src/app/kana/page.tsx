@@ -162,7 +162,7 @@ export default function KanaTablePage() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handlePickChar(item)}
-                        className={`h-14 sm:h-16 rounded-lg border-2 flex flex-col items-center justify-center transition-colors ${
+                        className={`pressable hover-lift h-14 sm:h-16 rounded-lg border-2 flex flex-col items-center justify-center ${
                           isSelected
                             ? "border-[var(--brand-shu)] bg-[#fceaea] dark:bg-[#381a1d] text-[var(--brand-shu)]"
                             : "border-[var(--border-hairline)] bg-[var(--surface-subtle)]/60 hover:border-[var(--brand-shu)]"

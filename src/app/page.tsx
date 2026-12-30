@@ -112,7 +112,7 @@ export default function DashboardPage() {
       {/* Primary Focal Point: Next Lesson Strip */}
       <section
         aria-labelledby="next-lesson-heading"
-        className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+        className="animate-enter rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
       >
         <div className="space-y-2 max-w-xl">
           <div className="flex items-center gap-2.5 text-xs font-bold text-[var(--brand-shu)]">
@@ -134,13 +134,13 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row gap-3 shrink-0">
           <Link
             href={`/learn/${nextLesson.id}`}
-            className="min-h-[48px] px-6 rounded-lg bg-[var(--brand-shu)] hover:bg-[var(--brand-shu-hover)] text-white font-bold text-sm inline-flex items-center justify-center transition-colors"
+            className="pressable min-h-[48px] px-6 rounded-lg bg-[var(--brand-shu)] hover:bg-[var(--brand-shu-hover)] text-white font-bold text-sm inline-flex items-center justify-center"
           >
             Mulai Pelajaran Ini
           </Link>
           <Link
             href="/learn"
-            className="min-h-[48px] px-5 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-hairline)] font-semibold text-sm inline-flex items-center justify-center transition-colors"
+            className="pressable min-h-[48px] px-5 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-hairline)] font-semibold text-sm inline-flex items-center justify-center"
           >
             Lihat Semua Unit
           </Link>

@@ -27,7 +27,12 @@ const shippori = Shippori_Mincho({
 export const metadata: Metadata = {
   title: "NihonQuest: Belajar Bahasa Jepang dari Nol hingga N5",
   description:
-    "Website belajar bahasa Jepang dari nol: Hiragana, Katakana, Kosakata dan Tata Bahasa N5, Kanji dasar, Flashcard SRS, Dojo Menulis, Level, serta Pencapaian Harian.",
+    "Website dan aplikasi belajar bahasa Jepang dari nol hingga N5. Made by Calmionix.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
 };
 
 export default function RootLayout({

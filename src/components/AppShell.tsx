@@ -182,6 +182,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </button>
         </div>
+
+        <div className="mt-3 px-1 text-[11px] text-[var(--ink-muted)] font-medium">
+          NihonQuest · Made by <span className="font-bold text-[var(--ink-primary)]">Calmionix</span>
+        </div>
       </aside>
 
       {/* Mobile Top Header */}
@@ -255,7 +259,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           ) : (
-            children
+            <>
+              {children}
+              <footer className="mt-12 pt-5 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                <span>NihonQuest (JLPT N5)</span>
+                <span>
+                  Made by <strong className="text-[var(--ink-primary)]">Calmionix</strong>
+                </span>
+              </footer>
+            </>
           )}
         </div>
       </main>

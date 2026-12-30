@@ -156,7 +156,7 @@ export default function FlashcardsPage() {
                 handleFlip();
               }
             }}
-            className="min-h-[300px] rounded-xl bg-[var(--surface-card)] border-2 border-[var(--border-hairline)] hover:border-[var(--brand-shu)] p-8 flex flex-col items-center justify-center text-center transition-colors select-none relative"
+            className="pressable min-h-[300px] rounded-xl bg-[var(--surface-card)] border-2 border-[var(--border-hairline)] hover:border-[var(--brand-shu)] p-8 flex flex-col items-center justify-center text-center select-none relative"
           >
             <div className="absolute top-4 right-4">
               <AudioButton text={currentCard.front} size="sm" />

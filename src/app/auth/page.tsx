@@ -288,6 +288,26 @@ export default function AuthAndProfilePage() {
         )}
       </section>
 
+      {/* Tentang Aplikasi */}
+      <section className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="w-10 h-10 rounded-md hanko-seal flex items-center justify-center font-serif-jp text-lg font-extrabold shrink-0"
+          >
+            日
+          </span>
+          <div>
+            <div className="font-serif-jp font-bold text-sm">
+              NihonQuest · Made by Calmionix
+            </div>
+            <div className="text-xs text-[var(--ink-muted)] mt-0.5">
+              Aplikasi pribadi belajar bahasa Jepang dari nol hingga N5 (Web, Android, & Windows).
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Reset Progress */}
       <section className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

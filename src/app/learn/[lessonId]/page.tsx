@@ -217,7 +217,7 @@ export default function LessonRunnerPage({
         <div className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-8 text-center space-y-6">
           <span
             aria-hidden="true"
-            className="w-16 h-16 mx-auto rounded-md hanko-seal flex items-center justify-center font-serif-jp text-3xl font-extrabold"
+            className="animate-stamp w-16 h-16 mx-auto rounded-md hanko-seal flex items-center justify-center font-serif-jp text-3xl font-extrabold"
           >
             完
           </span>
