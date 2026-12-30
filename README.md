@@ -1,6 +1,6 @@
 # NihonQuest (日本クエスト)
 
-Website belajar bahasa Jepang dari nol hingga fondasi **JLPT N5** berbasis **Next.js (Vercel)** dan **Supabase**.
+Website belajar bahasa Jepang dari nol hingga fondasi **JLPT N5** berbasis **Next.js (Vercel)** dan **MongoDB Atlas**.
 
 ## Fitur Utama
 
@@ -11,7 +11,7 @@ Website belajar bahasa Jepang dari nol hingga fondasi **JLPT N5** berbasis **Nex
   3. Flashcard SRS (*Spaced Repetition System* SM-2).
   4. Dojo Menulis berbasis HTML5 Canvas dengan bayangan huruf dan kotak panduan 4 kuadran.
 - **Gamifikasi:** XP dan Level, 6 Jenjang Rank Jepang (Minarai hingga Shogun), Streak Harian, 3 Pencapaian Harian (Daily Quests), dan 8 Stempel Lencana.
-- **Penyimpanan Hybrid:** Berjalan langsung di Mode Guest (`localStorage`) jika Supabase belum dipasang, dan sinkron penuh ke cloud begitu `.env.local` diisi.
+- **Penyimpanan Hybrid:** Berjalan langsung di Mode Guest (`localStorage`) jika `MONGODB_URI` belum dipasang, dan otomatis tersinkron penuh ke cluster **MongoDB Atlas** (koleksi `users`, `sessions`, dan `progress`) begitu login.
 
 ## Menjalankan di Lokal
 
@@ -22,15 +22,7 @@ npm run dev
 
 Lalu buka `http://localhost:3000`.
 
-## Setup Database Supabase
+## Setup Database MongoDB Atlas
 
-1. Buat project baru di `supabase.com`.
-2. Buka **SQL Editor**, salin seluruh isi `supabase/schema.sql`, lalu jalankan.
-3. Salin `.env.example` menjadi `.env.local`, lalu isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` dari **Project Settings > API**.
-
-## Deploy ke Vercel
-
-1. Push repository ke GitHub.
-2. Import project di `vercel.com`.
-3. Tambahkan Environment Variables `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. Klik **Deploy**.
+1. Hubungkan MongoDB Atlas lewat **Vercel Dashboard > Storage > Create Database > MongoDB Atlas** (otomatis mengisi `MONGODB_URI`).
+2. Koleksi `users`, `sessions`, dan `progress` di database `nihonquest` akan dibuat otomatis saat kamu mendaftar akun pertama kali di halaman `/auth`.

@@ -1,21 +1,25 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import type { User } from "@supabase/supabase-js";
 import {
   UserProgressState,
   createDefaultState,
   evaluateNewBadges,
-  fetchSupabaseState,
+  fetchCloudState,
   getTodayDateString,
   getYesterdayDateString,
   loadLocalState,
   saveLocalState,
-  syncStateToSupabase,
+  syncStateToCloud,
 } from "@/lib/storage";
 import { BADGES, DAILY_QUEST_TEMPLATES, calculateLevelFromXp } from "@/data/gamification";
 import { SrsRating, calculateNextSrsState, createInitialSrsState } from "@/lib/srs";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  displayName: string;
+}
 
 export interface ToastNotice {
   id: string;
@@ -27,8 +31,8 @@ export interface ToastNotice {
 interface ProgressContextValue {
   state: UserProgressState;
   hydrated: boolean;
-  user: User | null;
-  supabaseReady: boolean;
+  user: SessionUser | null;
+  cloudReady: boolean;
   syncStatus: "guest" | "synced" | "syncing" | "error";
   syncError: string | null;
   toasts: ToastNotice[];
@@ -52,12 +56,11 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<UserProgressState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<"guest" | "synced" | "syncing" | "error">("guest");
   const [syncError, setSyncError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
-
-  const supabaseReady = isSupabaseConfigured();
 
   const pushToast = useCallback((notice: Omit<ToastNotice, "id">) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -81,22 +84,22 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const persistState = useCallback(
-    (next: UserProgressState, activeUser: User | null) => {
+    (next: UserProgressState, activeUser: SessionUser | null) => {
       saveLocalState(next);
-      if (activeUser && supabaseReady) {
+      if (activeUser) {
         setSyncStatus("syncing");
         setSyncError(null);
-        syncStateToSupabase(activeUser.id, next).then((ok) => {
+        syncStateToCloud(next).then((ok) => {
           if (ok) {
             setSyncStatus("synced");
           } else {
             setSyncStatus("error");
-            setSyncError("Gagal menyinkronkan ke Supabase. Progres tetap aman tersimpan di browser.");
+            setSyncError("Gagal menyinkronkan ke MongoDB Atlas. Progres tetap aman di browser.");
           }
         });
       }
     },
-    [supabaseReady]
+    []
   );
 
   const refreshAuth = useCallback(async () => {
@@ -104,51 +107,55 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setState(local);
     applyThemeClass(local.theme);
 
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setUser(null);
-      setSyncStatus("guest");
-      setHydrated(true);
-      return;
-    }
-
     try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok) {
+        setCloudReady(false);
         setUser(null);
         setSyncStatus("guest");
         setHydrated(true);
         return;
       }
 
-      const currentUser = data.user ?? null;
-      setUser(currentUser);
+      const data = (await res.json()) as {
+        configured: boolean;
+        user: SessionUser | null;
+      };
+      setCloudReady(Boolean(data.configured));
+      setUser(data.user ?? null);
 
-      if (currentUser) {
+      if (data.configured && data.user) {
         setSyncStatus("syncing");
-        const remote = await fetchSupabaseState(currentUser.id);
+        const remote = await fetchCloudState();
         if (remote) {
           const chosen =
             remote.xp >= local.xp
               ? remote
-              : { ...local, displayName: remote.displayName || local.displayName };
+              : { ...local, displayName: remote.displayName || data.user.displayName };
           setState(chosen);
           saveLocalState(chosen);
           applyThemeClass(chosen.theme);
           if (chosen === local && local.xp > remote.xp) {
-            await syncStateToSupabase(currentUser.id, chosen);
+            await syncStateToCloud(chosen);
           }
           setSyncStatus("synced");
         } else {
-          const ok = await syncStateToSupabase(currentUser.id, local);
+          const seeded = {
+            ...local,
+            displayName: local.displayName === "Pelajar NihonQuest" ? data.user.displayName : local.displayName,
+          };
+          setState(seeded);
+          saveLocalState(seeded);
+          const ok = await syncStateToCloud(seeded);
           setSyncStatus(ok ? "synced" : "error");
         }
       } else {
         setSyncStatus("guest");
       }
     } catch {
-      setSyncStatus("error");
-      setSyncError("Tidak dapat terhubung ke server Supabase. Menggunakan data lokal.");
+      setCloudReady(false);
+      setUser(null);
+      setSyncStatus("guest");
     }
 
     setHydrated(true);
@@ -156,14 +163,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshAuth();
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      refreshAuth();
-    });
-    return () => {
-      sub.subscription.unsubscribe();
-    };
   }, [refreshAuth]);
 
   const mutateState = useCallback(
@@ -416,8 +415,11 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setState(fresh);
     saveLocalState(fresh);
     applyThemeClass(fresh.theme);
-    pushToast({ title: "Progres lokal direset ke Level 1.", seal: "初" });
-  }, [applyThemeClass, pushToast]);
+    if (user) {
+      syncStateToCloud(fresh);
+    }
+    pushToast({ title: "Progres direset ke Level 1.", seal: "初" });
+  }, [applyThemeClass, pushToast, user]);
 
   return (
     <ProgressContext.Provider
@@ -425,7 +427,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         state,
         hydrated,
         user,
-        supabaseReady,
+        cloudReady,
         syncStatus,
         syncError,
         toasts,

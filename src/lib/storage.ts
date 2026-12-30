@@ -1,7 +1,6 @@
 import { DAILY_QUEST_TEMPLATES, calculateLevelFromXp } from "@/data/gamification";
 import { CURRICULUM } from "@/data/curriculum";
 import { SrsCardState } from "@/lib/srs";
-import { getSupabaseClient } from "@/lib/supabase/client";
 
 export interface LessonProgressRecord {
   lessonId: string;
@@ -108,7 +107,6 @@ export function normalizeStateForToday(state: UserProgressState): UserProgressSt
     next.dailyQuests = createFreshDailyQuests();
   }
 
-  // Cek apakah streak masih aktif (hari ini atau kemarin)
   if (next.lastActiveDate && next.lastActiveDate !== today && next.lastActiveDate !== yesterday) {
     next.streakCount = 0;
   }
@@ -141,9 +139,6 @@ export function saveLocalState(state: UserProgressState): void {
   }
 }
 
-/**
- * Evaluasi badge baru yang otomatis terbuka berdasarkan progres saat ini.
- */
 export function evaluateNewBadges(state: UserProgressState): {
   nextBadges: Record<string, string>;
   newlyUnlocked: string[];
@@ -182,174 +177,34 @@ export function evaluateNewBadges(state: UserProgressState): {
 }
 
 /**
- * Membaca state lengkap dari Supabase jika user sedang login.
+ * Mengambil progres user dari MongoDB Atlas lewat API route `/api/progress`.
  */
-export async function fetchSupabaseState(userId: string): Promise<UserProgressState | null> {
-  const supabase = getSupabaseClient();
-  if (!supabase) return null;
-
+export async function fetchCloudState(): Promise<UserProgressState | null> {
   try {
-    const today = getTodayDateString();
-    const [profileRes, lessonsRes, srsRes, questsRes, badgesRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase.from("lesson_progress").select("*").eq("user_id", userId),
-      supabase.from("srs_cards").select("*").eq("user_id", userId),
-      supabase.from("daily_quests").select("*").eq("user_id", userId).eq("quest_date", today),
-      supabase.from("user_badges").select("*").eq("user_id", userId),
-    ]);
-
-    if (profileRes.error) return null;
-
-    const base = createDefaultState();
-    const p = profileRes.data;
-    if (p) {
-      base.displayName = p.display_name ?? base.displayName;
-      base.xp = p.xp ?? 0;
-      base.level = p.level ?? 1;
-      base.streakCount = p.streak_count ?? 0;
-      base.lastActiveDate = p.last_active_date ?? null;
-      base.activeDates = Array.isArray(p.active_dates) ? p.active_dates : [];
-      base.dailyXpGoal = p.daily_xp_goal ?? 50;
-      base.dailyXpToday = p.daily_xp_date === today ? p.daily_xp_today ?? 0 : 0;
-      base.dailyXpDate = today;
-      base.writtenCharsCount = p.written_chars_count ?? 0;
-      base.srsReviewsCount = p.srs_reviews_count ?? 0;
-      base.theme = p.theme === "dark" ? "dark" : "light";
-    }
-
-    if (lessonsRes.data) {
-      for (const row of lessonsRes.data) {
-        base.lessons[row.lesson_id] = {
-          lessonId: row.lesson_id,
-          completed: Boolean(row.completed),
-          bestScore: row.best_score ?? 0,
-          attempts: row.attempts ?? 0,
-          completedAt: row.completed_at ?? undefined,
-        };
-      }
-    }
-
-    if (srsRes.data) {
-      for (const row of srsRes.data) {
-        base.srsCards[row.card_id] = {
-          cardId: row.card_id,
-          easeFactor: row.ease_factor ?? 2.5,
-          intervalDays: row.interval_days ?? 0,
-          repetitions: row.repetitions ?? 0,
-          nextReviewAt: row.next_review_at,
-        };
-      }
-    }
-
-    if (questsRes.data && questsRes.data.length > 0) {
-      for (const row of questsRes.data) {
-        const key = row.quest_key as DailyQuestState["questKey"];
-        if (base.dailyQuests[key]) {
-          base.dailyQuests[key] = {
-            questKey: key,
-            progress: row.progress ?? 0,
-            target: row.target ?? base.dailyQuests[key].target,
-            claimed: Boolean(row.claimed),
-          };
-        }
-      }
-    }
-
-    if (badgesRes.data) {
-      for (const row of badgesRes.data) {
-        base.badges[row.badge_id] = row.unlocked_at;
-      }
-    }
-
-    return normalizeStateForToday(base);
+    const res = await fetch("/api/progress", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { state?: Partial<UserProgressState> | null };
+    if (!data.state) return null;
+    return normalizeStateForToday({
+      ...createDefaultState(),
+      ...data.state,
+    });
   } catch {
     return null;
   }
 }
 
 /**
- * Menyinkronkan state ke Supabase (upsert profil, lesson, srs, daily quests, badges).
+ * Menyimpan progres user ke MongoDB Atlas lewat API route `/api/progress`.
  */
-export async function syncStateToSupabase(
-  userId: string,
-  state: UserProgressState
-): Promise<boolean> {
-  const supabase = getSupabaseClient();
-  if (!supabase) return false;
-
+export async function syncStateToCloud(state: UserProgressState): Promise<boolean> {
   try {
-    const today = getTodayDateString();
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: userId,
-      display_name: state.displayName,
-      xp: state.xp,
-      level: state.level,
-      streak_count: state.streakCount,
-      last_active_date: state.lastActiveDate,
-      active_dates: state.activeDates,
-      daily_xp_goal: state.dailyXpGoal,
-      daily_xp_today: state.dailyXpToday,
-      daily_xp_date: state.dailyXpDate,
-      written_chars_count: state.writtenCharsCount,
-      srs_reviews_count: state.srsReviewsCount,
-      theme: state.theme,
-      updated_at: new Date().toISOString(),
+    const res = await fetch("/api/progress", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state }),
     });
-
-    if (profileError) return false;
-
-    const lessonRows = Object.values(state.lessons).map((l) => ({
-      user_id: userId,
-      lesson_id: l.lessonId,
-      completed: l.completed,
-      best_score: l.bestScore,
-      attempts: l.attempts,
-      completed_at: l.completedAt ?? null,
-    }));
-    if (lessonRows.length > 0) {
-      await supabase
-        .from("lesson_progress")
-        .upsert(lessonRows, { onConflict: "user_id,lesson_id" });
-    }
-
-    const srsRows = Object.values(state.srsCards).map((c) => ({
-      user_id: userId,
-      card_id: c.cardId,
-      ease_factor: c.easeFactor,
-      interval_days: c.intervalDays,
-      repetitions: c.repetitions,
-      next_review_at: c.nextReviewAt,
-    }));
-    if (srsRows.length > 0) {
-      await supabase.from("srs_cards").upsert(srsRows, { onConflict: "user_id,card_id" });
-    }
-
-    const questRows = Object.values(state.dailyQuests).map((q) => ({
-      user_id: userId,
-      quest_date: today,
-      quest_key: q.questKey,
-      progress: q.progress,
-      target: q.target,
-      claimed: q.claimed,
-    }));
-    if (questRows.length > 0) {
-      await supabase
-        .from("daily_quests")
-        .upsert(questRows, { onConflict: "user_id,quest_date,quest_key" });
-    }
-
-    const badgeRows = Object.entries(state.badges).map(([badgeId, unlockedAt]) => ({
-      user_id: userId,
-      badge_id: badgeId,
-      unlocked_at: unlockedAt,
-    }));
-    if (badgeRows.length > 0) {
-      await supabase
-        .from("user_badges")
-        .upsert(badgeRows, { onConflict: "user_id,badge_id" });
-    }
-
-    return true;
+    return res.ok;
   } catch {
     return false;
   }

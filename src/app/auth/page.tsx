@@ -3,13 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { Cloud, CloudOff, LogOut, Save, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useProgress } from "@/components/ProgressProvider";
-import { getSupabaseClient } from "@/lib/supabase/client";
 
 export default function AuthAndProfilePage() {
   const {
     state,
     user,
-    supabaseReady,
+    cloudReady,
     syncStatus,
     updateProfileSettings,
     resetLocalProgress,
@@ -19,7 +18,7 @@ export default function AuthAndProfilePage() {
   const [displayName, setDisplayName] = useState(state.displayName);
   const [dailyXpGoal, setDailyXpGoal] = useState(state.dailyXpGoal);
 
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
@@ -40,38 +39,37 @@ export default function AuthAndProfilePage() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setAuthLoading(true);
     setAuthMessage(null);
 
     try {
-      if (authMode === "register") {
-        const { error } = await supabase.auth.signUp({
+      const endpoint =
+        authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           email,
           password,
-          options: {
-            data: { display_name: displayName || "Pelajar NihonQuest" },
-          },
-        });
-        if (error) throw error;
-        setAuthMessage({
-          type: "success",
-          text: "Akun berhasil dibuat. Periksa email untuk konfirmasi, atau langsung login jika konfirmasi email dimatikan di dashboard Supabase.",
-        });
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
-        await refreshAuth();
-        setAuthMessage({
-          type: "success",
-          text: "Berhasil masuk. Progres belajarmu sekarang otomatis tersinkron ke Supabase.",
-        });
+          displayName: displayName || undefined,
+        }),
+      });
+
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Terjadi kesalahan autentikasi.");
       }
+
+      await refreshAuth();
+      setEmail("");
+      setPassword("");
+      setAuthMessage({
+        type: "success",
+        text:
+          authMode === "register"
+            ? "Akun berhasil dibuat dan langsung terhubung ke MongoDB Atlas."
+            : "Berhasil masuk. Progres belajarmu sekarang otomatis tersinkron ke MongoDB Atlas.",
+      });
     } catch (err) {
       setAuthMessage({
         type: "error",
@@ -83,9 +81,7 @@ export default function AuthAndProfilePage() {
   };
 
   const handleSignOut = async () => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    await fetch("/api/auth/logout", { method: "POST" });
     await refreshAuth();
   };
 
@@ -96,7 +92,7 @@ export default function AuthAndProfilePage() {
           {syncStatus === "synced" ? (
             <>
               <Cloud className="w-4 h-4 text-[var(--status-matcha)]" aria-hidden="true" />
-              <span className="text-[var(--status-matcha)]">Tersinkron ke Supabase</span>
+              <span className="text-[var(--status-matcha)]">Tersinkron ke MongoDB Atlas</span>
             </>
           ) : (
             <>
@@ -106,10 +102,10 @@ export default function AuthAndProfilePage() {
           )}
         </div>
         <h1 className="font-serif-jp text-3xl font-bold tracking-tight">
-          Profil & Sinkronisasi Supabase
+          Profil & Sinkronisasi MongoDB Atlas
         </h1>
         <p className="text-sm text-[var(--ink-muted)]">
-          Atur nama panggilan, target XP harian, dan hubungkan akun Supabase supaya progresmu tersimpan lintas perangkat.
+          Atur nama panggilan, target XP harian, dan masuk ke akunmu supaya seluruh progres tersimpan di MongoDB Atlas lintas perangkat.
         </p>
       </header>
 
@@ -167,24 +163,19 @@ export default function AuthAndProfilePage() {
         </form>
       </section>
 
-      {/* Supabase Cloud Sync */}
+      {/* MongoDB Atlas Cloud Sync */}
       <section className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 space-y-4">
-        <h2 className="font-serif-jp text-xl font-bold">Akun Cloud (Supabase Auth)</h2>
+        <h2 className="font-serif-jp text-xl font-bold">Akun Cloud (MongoDB Atlas)</h2>
 
-        {!supabaseReady ? (
+        {!cloudReady ? (
           <div className="p-4 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-2.5 text-sm">
             <div className="font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-[var(--status-amber)] shrink-0" aria-hidden="true" />
-              <span>Supabase belum dihubungkan (Mode Guest aktif)</span>
+              <span>MONGODB_URI belum terpasang di server ini (Mode Guest aktif)</span>
             </div>
             <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-              Seluruh fitur belajar, XP, streak, daily quests, dan flashcard SRS tetap berjalan normal dan tersimpan di browser ini. Untuk mengaktifkan sync cloud:
+              Seluruh fitur belajar, XP, streak, daily quests, dan flashcard SRS tetap berjalan normal dan tersimpan di browser ini. Untuk menyalakan sync cloud, pasang variabel <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">MONGODB_URI</code> di Vercel atau file <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">.env.local</code>.
             </p>
-            <ol className="list-decimal list-inside text-xs text-[var(--ink-muted)] space-y-1">
-              <li>Buat project gratis di supabase.com.</li>
-              <li>Salin isi file <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">supabase/schema.sql</code> lalu jalankan di Supabase SQL Editor.</li>
-              <li>Isi <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">NEXT_PUBLIC_SUPABASE_URL</code> dan <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> di <code className="px-1 py-0.5 rounded bg-[var(--surface-card)]">.env.local</code> serta Environment Variables Vercel.</li>
-            </ol>
           </div>
         ) : user ? (
           <div className="p-4 rounded-lg bg-[#ebf4ef] dark:bg-[#173026] border border-[#b7dcc8] dark:border-[#245340] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -193,7 +184,7 @@ export default function AuthAndProfilePage() {
               <div>
                 <div className="font-bold text-sm">Masuk sebagai {user.email}</div>
                 <div className="text-xs text-[var(--ink-muted)]">
-                  Progres belajarmu otomatis tersinkron ke database Supabase.
+                  Progres belajarmu otomatis tersimpan di cluster MongoDB Atlas.
                 </div>
               </div>
             </div>
@@ -212,19 +203,6 @@ export default function AuthAndProfilePage() {
               <button
                 type="button"
                 role="tab"
-                aria-selected={authMode === "login"}
-                onClick={() => setAuthMode("login")}
-                className={`min-h-[36px] px-4 rounded-md text-xs font-bold ${
-                  authMode === "login"
-                    ? "bg-[var(--surface-card)] text-[var(--brand-shu)]"
-                    : "text-[var(--ink-muted)]"
-                }`}
-              >
-                Masuk
-              </button>
-              <button
-                type="button"
-                role="tab"
                 aria-selected={authMode === "register"}
                 onClick={() => setAuthMode("register")}
                 className={`min-h-[36px] px-4 rounded-md text-xs font-bold ${
@@ -234,6 +212,19 @@ export default function AuthAndProfilePage() {
                 }`}
               >
                 Daftar Baru
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === "login"}
+                onClick={() => setAuthMode("login")}
+                className={`min-h-[36px] px-4 rounded-md text-xs font-bold ${
+                  authMode === "login"
+                    ? "bg-[var(--surface-card)] text-[var(--brand-shu)]"
+                    : "text-[var(--ink-muted)]"
+                }`}
+              >
+                Masuk
               </button>
             </div>
 
@@ -289,26 +280,26 @@ export default function AuthAndProfilePage() {
             >
               {authLoading
                 ? "Memproses..."
-                : authMode === "login"
-                  ? "Masuk & Sinkronkan"
-                  : "Buat Akun Supabase"}
+                : authMode === "register"
+                  ? "Buat Akun & Sinkronkan"
+                  : "Masuk & Sinkronkan"}
             </button>
           </form>
         )}
       </section>
 
-      {/* Reset Local Progress */}
+      {/* Reset Progress */}
       <section className="rounded-xl bg-[var(--surface-card)] border border-[var(--border-hairline)] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-bold text-sm">Reset Progres Lokal</h3>
+          <h3 className="font-bold text-sm">Reset Progres Belajar</h3>
           <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-            Mulai ulang catatan belajar dari Level 1 (0 XP) di browser ini.
+            Mulai ulang catatan belajar dari Level 1 (0 XP).
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
-            if (window.confirm("Yakin ingin mereset seluruh progres lokal?")) {
+            if (window.confirm("Yakin ingin mereset seluruh progres belajar?")) {
               resetLocalProgress();
             }
           }}

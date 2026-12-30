@@ -154,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {syncStatus === "synced" ? (
               <>
                 <Cloud className="w-3.5 h-3.5 text-[var(--status-matcha)]" aria-hidden="true" />
-                <span>Supabase Aktif</span>
+                <span>MongoDB Aktif</span>
               </>
             ) : syncStatus === "error" ? (
               <>
